@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hajjah AI - المنصة الأكاديمية للمقررات والويب ثلاثي الأبعاد | جامعة حجة</title>
+  <!-- Three.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts & FontAwesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #040c16;
+      --bg-card: rgba(10, 25, 47, 0.75);
+      --primary-gold: #d4af37;
+      --primary-cyan: #00e5ff;
+      --primary-teal: #1de9b6;
+      --text-white: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-glow: rgba(0, 229, 255, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-white);
+      overflow-x: hidden;
+      min-height: 100vh;
+      line-height: 1.7;
+    }
+
+    /* 3D Canvas Background */
+    #canvas3d {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: auto;
+    }
+
+    /* Web Content Overlay */
+    .app-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-height: 100vh;
+      pointer-events: none; /* Let clicks pass through to 3D canvas where needed */
+    }
+
+    header, main, footer, .interactive-element {
+      pointer-events: auto; /* Enable clicks on UI */
+    }
+
+    /* Navbar */
+    nav {
+      background: rgba(4, 12, 22, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.15);
+      position: sticky;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      padding: 12px 24px;
+    }
+
+    .nav-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-white);
+    }
+
+    .brand-logo-cube {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--primary-gold), var(--primary-cyan));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+      font-weight: 900;
+      color: #040c16;
+      font-size: 1.2rem;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: linear-gradient(to left, var(--primary-gold), #ffffff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--primary-cyan);
+      letter-spacing: 1px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--primary-cyan);
+      background: rgba(0, 229, 255, 0.08);
+    }
+
+    .btn-nav-download {
+      background: linear-gradient(135deg, var(--primary-gold), #b38f1d);
+      color: #040c16;
+      border: none;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-nav-download:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 80px 24px 40px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 40px;
+      min-height: calc(100vh - 80px);
+      align-items: center;
+    }
+
+    @media (max-width: 968px) {
+      .hero-section {
+        grid-template-columns: 1fr;
+        padding-top: 40px;
+        text-align: center;
+      }
+      .hero-3d-interactive {
+        height: 320px;
+        order: -1;
+      }
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: var(--primary-gold);
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.1);
+    }
+
+    .hero-title {
+      font-size: 2.8rem;
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 16px;
+    }
+
+    .hero-title span.highlight-gold {
+      background: linear-gradient(135deg, var(--primary-gold), #fff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-title span.highlight-cyan {
+      background: linear-gradient(135deg, var(--primary-cyan), var(--primary-teal));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+      max-width: 620px;
+    }
+
+    .download-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 968px) {
+      .download-cards {
+        justify-content: center;
+      }
+    }
+
+    .dl-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      color: var(--text-white);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      min-width: 220px;
+      box-shadow: 0 4px 20px rgba(4, 12, 22, 0.4);
+    }
+
+    .dl-card:hover {
+      border-color: var(--primary-cyan);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.35);
+      transform: translateY(-4px);
+    }
+
+    .dl-icon {
+      font-size: 2rem;
+      color: var(--primary-cyan);
+    }
+
+    .dl-card:nth-child(2) .dl-icon {
+      color: var(--primary-gold);
+    }
+
+    .dl-meta h3 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .dl-meta span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .dl-meta .badge-size {
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--primary-cyan);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      margin-right: 5px;
+    }
+
+    .hero-3d-interactive {
+      position: relative;
+      height: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .interactive-3d-hint {
+      position: absolute;
+      bottom: 20px;
+      background: rgba(4, 12, 22, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: var(--primary-cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Features Grid Section */
+    .section-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+
+    .section-header h2 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      background: linear-gradient(to left, var(--primary-gold), var(--primary-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(0, 229, 255, 0.12);
+      border-radius: 20px;
+      padding: 28px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(12px);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--primary-cyan);
+      box-shadow: 0 10px 30px rgba(0, 229, 255, 0.15);
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary-cyan), var(--primary-gold));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover::before {
+      opacity: 1;
+    }
+
+    .f-icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(0, 229, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: var(--primary-cyan);
+      margin-bottom: 20px;
+    }
+
+    .feature-card:nth-child(2) .f-icon-box {
+      background: rgba(212, 175, 55, 0.1);
+      color: var(--primary-gold);
+    }
+
+    .f-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .f-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Stats Banner */
+    .stats-banner {
+      background: linear-gradient(135deg, rgba(10, 25, 47, 0.85), rgba(4, 12, 22, 0.95));
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 24px;
+      padding: 40px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 30px;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      margin-bottom: 60px;
+    }
+
+    .stat-item h3 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--primary-gold);
+      margin-bottom: 6px;
+    }
+
+    .stat-item p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Installation Steps */
+    .steps-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 24px;
+    }
+
+    .step-box {
+      background: rgba(10, 25, 47, 0.5);
+      border: 1px dashed rgba(212, 175, 55, 0.25);
+      border-radius: 16px;
+      padding: 24px;
+      position: relative;
+    }
+
+    .step-num {
+      position: absolute;
+      top: -16px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary-gold);
+      color: #040c16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.5);
+    }
+
+    .step-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 10px;
+      margin-bottom: 8px;
+    }
+
+    .step-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    footer {
+      background: #020810;
+      border-top: 1px solid rgba(0, 229, 255, 0.15);
+      padding: 40px 24px;
+      text-align: center;
+    }
+
+    .footer-content {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .footer-brand {
+      margin-bottom: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: color 0.2s;
+    }
+
+    .footer-link:hover {
+      color: var(--primary-cyan);
+    }
+
+    .copy-text {
+      font-size: 0.8rem;
+      color: #52657d;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="canvas3d"></canvas>
+
+  <div class="app-container">
+    <!-- Navbar -->
+    <nav>
+      <div class="nav-content">
+        <a href="#" class="brand">
+          <div class="brand-logo-cube">H</div>
+          <div class="brand-text">
+            <h1>Hajjah AI</h1>
+            <span>جامعة حجة • قسم الذكاء الاصطناعي</span>
+          </div>
+        </a>
+        <div class="nav-links">
+          <a href="#hero" class="nav-link active">الرئيسية</a>
+          <a href="#features" class="nav-link">المميزات</a>
+          <a href="#install" class="nav-link">طريقة التثبيت</a>
+          <button class="btn-nav-download" onclick="scrollToDownload()">
+            <i class="fa-solid fa-download"></i> تنزيل التطبيق
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero" class="hero-section">
+      <div class="hero-text-content">
+        <div class="hero-badge">
+          <i class="fa-solid fa-award"></i> الأول من نوعه على مستوى جامعات محافظة حجة
+        </div>
+        <h1 class="hero-title">
+          المنصة الأكاديمية <br>
+          <span class="highlight-gold">Hajjah AI</span> <br>
+          <span class="highlight-cyan">للمقررات والويب ثلاثي الأبعاد</span>
+        </h1>
+        <p class="hero-desc">
+          مشروع هندسي متكامل لطلاب الذكاء الاصطناعي بجامعة حجة. يجمع بين النماذج التفاعلية ثلاثية الأبعاد (3D)، ومختبر البرمجة الحي، ومقرر اللغة الإنجليزية الصوتي بالكامل — <strong>يعمل 100% بدون إنترنت</strong>.
+        </p>
+
+        <div class="download-cards" id="download-section">
+          <!-- Android APK Download -->
+          <a href="hajjah_ai.apk" class="dl-card">
+            <div class="dl-icon"><i class="fa-brands fa-android"></i></div>
+            <div class="dl-meta">
+              <h3>تحميل لأجهزة الأندرويد</h3>
+              <span>تثبيت مباشر APK <span class="badge-size">42 MB</span></span>
+            </div>
+          </a>
+
+          <!-- Web / Offline Package Download -->
+          <a href="hajjah_ai_offline.zip" class="dl-card">
+            <div class="dl-icon"><i class="fa-solid fa-file-zipper"></i></div>
+            <div class="dl-meta">
+              <h3>الحزمة الكاملة (Offline)</h3>
+              <span>ملف ZIP للكمبيوتر والمتصفح <span class="badge-size">65 MB</span></span>
+            </div>
+          </a>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 10px;">
+          <i class="fa-solid fa-circle-check" style="color: var(--primary-teal);"></i>
+          <span>تم فحصه وتدقيقه • آمن بالكامل • يعمل دون الحاجة لشبكة إنترنت.</span>
+        </div>
+      </div>
+
+      <!-- 3D Interactive Hero Canvas Area (Targeted by Three.js) -->
+      <div class="hero-3d-interactive">
+        <div class="interactive-3d-hint">
+          <i class="fa-solid fa-arrows-spin"></i> اسحب بالماوس أو المس لتدوير المجسم 3D
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Banner -->
+    <section class="section-container" style="padding-top: 0; padding-bottom: 30px;">
+      <div class="stats-banner">
+        <div class="stat-item">
+          <h3>+100%</h3>
+          <p>أوفلاين (يعمل بالكامل بدون إنترنت)</p>
+        </div>
+        <div class="stat-item">
+          <h3>3D</h3>
+          <p>تجسيد تفاعلي كامل للمجسمات والأكواد</p>
+        </div>
+        <div class="stat-item">
+          <h3>🔊</h3>
+          <p>نطق صوتي كامل لمقرر الإنجليزية</p>
+        </div>
+        <div class="stat-item">
+          <h3>01#</h3>
+          <p>الأول على مستوى جامعات محافظة حجة</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="section-container">
+      <div class="section-header">
+        <h2>أبرز مميزات منصة Hajjah AI</h2>
+        <p>نظام تعليمي متكامل صُمم بأحدث المعايير البرمجية ليخدم طلاب الذكاء الاصطناعي</p>
+      </div>
+
+      <div class="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-cubes"></i></div>
+          <h3 class="f-title">تصورات ثلاثية الأبعاد (3D)</h3>
+          <p class="f-desc">استكشف بنية صفحات الويب، نظام الصندوق (Box Model)، والطبقات البرمجية عبر مجسمات 3D تفاعلية يمكنك تدويرها وتفكيكها.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-language"></i></div>
+          <h3 class="f-title">مقرر اللغة الإنجليزية بالصوت</h3>
+          <p class="f-desc">مقرر متكامل بالصوت والنطق الصحيح لجميع الكلمات والمصطلحات التقنية مدمج بالكامل داخل التطبيق بدون اتصال بالإنترنت.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-code"></i></div>
+          <h3 class="f-title">مختبر برمج حي مباشر</h3>
+          <p class="f-desc">اكتب وجرب كود HTML و CSS مباشرة وشاهد النتيجة فورياً داخل محرر الكود المدمج دون الحاجة لأي أدوات خارجية.</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-wifi-slash"></i></div>
+          <h3 class="f-title">عمل ذاتي أوفلاين 100%</h3>
+          <p class="f-desc">صُمم ليتجاوز تحديات الاتصال؛ تصفح المحاضرات، شغل الأصوات، واختبر أكوادك في أي وقت وبأي مكان دون الحاجة للإنترنت.</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-graduation-cap"></i></div>
+          <h3 class="f-title">مراجعة سريعة واختبارات</h3>
+          <p class="f-desc">بطاقات مراجعة تفاعلية (Flashcards)، اختبارات مصغرة، وتحديات «اكتشف الخطأ» لتهيئة الطلاب لاختبارات نهاية الفصل.</p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="feature-card">
+          <div class="f-icon-box"><i class="fa-solid fa-address-card"></i></div>
+          <h3 class="f-title">رؤية وإشراف أكاديمي</h3>
+          <p class="f-desc">تصميم وتطوير الطالب / يوسف وليد المروني (المستوى الأول - قسم الذكاء الاصطناعي - كلية الهندسة - جامعة حجة).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installation Steps -->
+    <section id="install" class="section-container">
+      <div class="section-header">
+        <h2>خطوات تثبيت وتشغيل التطبيق</h2>
+        <p>بضع خطوات بسيطة وسريعة لتثبيت التطبيق على جهازك</p>
+      </div>
+
+      <div class="steps-container">
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <h4 class="step-title">تحميل الملف</h4>
+          <p class="step-desc">اضغط على زر تحميل APK للأندرويد، أو حزمة ZIP للكمبيوتر.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <h4 class="step-title">التثبيت / فك الضغط</h4>
+          <p class="step-desc">ثبّت ملف APK على هاتفك، أو فك ضغط ملف ZIP على الكمبيوتر.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <h4 class="step-title">منح الأذونات (للأندرويد)</h4>
+          <p class="step-desc">اسمح بالتثبيت من مصادر غير معروفة لتشغيل التطبيق أوفلاين.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <h4 class="step-title">ابدأ التعلم التفاعلي!</h4>
+          <p class="step-desc">افتح التطبيق واستمتع بشرح المقررات والتجسيد ثلاثي الأبعاد.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <div class="footer-content">
+        <div class="footer-brand">
+          <h2 style="font-weight: 800; color: var(--primary-gold);">Hajjah AI</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;">
+            جامعة حجة • كلية الهندسة • قسم الذكاء الاصطناعي
+          </p>
+        </div>
+        <div class="footer-links">
+          <a href="#hero" class="footer-link">الرئيسية</a>
+          <a href="#features" class="footer-link">المميزات</a>
+          <a href="#install" class="footer-link">طريقة التثبيت</a>
+          <a href="https://wa.me/967781325909" target="_blank" class="footer-link">تواصل مع المطور (واتساب)</a>
+        </div>
+        <p class="copy-text">
+          تم التصميم والتطوير بواسطة الطالب / يوسف وليد المروني © 2026/2027 — المستوى الأول ذكاء اصطناعي
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function scrollToDownload() {
+      document.getElementById('download-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // -----------------------------------------------------------------
+    // THREE.JS 3D SCENE & INTERACTIVITY
+    // -----------------------------------------------------------------
+    let scene, camera, renderer, particles, mainObject;
+    let mouseX = 0, mouseY = 0;
+    let targetRotationX = 0, targetRotationY = 0;
+
+    function init3D() {
+      const canvas = document.getElementById('canvas3d');
+      scene = new THREE.Scene();
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 8;
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Lights
+      const ambientLight = new THREE.AmbientLight(0x0a192f, 2.5);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0x00e5ff, 2.5);
+      dirLight1.position.set(5, 5, 5);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xd4af37, 2.0);
+      dirLight2.position.set(-5, -5, 3);
+      scene.add(dirLight2);
+
+      // Starfield / Particle Background
+      const particleCount = 400;
+      const particleGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+
+      for (let i = 0; i < particleCount * 3; i += 3) {
+        positions[i] = (Math.random() - 0.5) * 40;
+        positions[i + 1] = (Math.random() - 0.5) * 40;
+        positions[i + 2] = (Math.random() - 0.5) * 30 - 10;
+
+        // Mixture of cyan and gold particles
+        if (Math.random() > 0.5) {
+          colors[i] = 0.0; colors[i + 1] = 0.9; colors[i + 2] = 1.0; // Cyan
+        } else {
+          colors[i] = 0.83; colors[i + 1] = 0.68; colors[i + 2] = 0.21; // Gold
+        }
+      }
+
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      // Particle Material
+      const particleMat = new THREE.PointsMaterial({
+        size: 0.12,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.65
+      });
+
+      particles = new THREE.Points(particleGeo, particleMat);
+      scene.add(particles);
+
+      // Central Interactive 3D Object: Complex Sci-Fi Academic Cube
+      mainObject = new THREE.Group();
+
+      // Core Outer Wireframe Cube
+      const outerCubeGeo = new THREE.BoxGeometry(2.8, 2.8, 2.8);
+      const outerCubeMat = new THREE.MeshStandardMaterial({
+        color: 0x00e5ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35
+      });
+      const outerCube = new THREE.Mesh(outerCubeGeo, outerCubeMat);
+      mainObject.add(outerCube);
+
+      // Inner Solid Faceted Cube (AI Core)
+      const innerCubeGeo = new THREE.OctahedronGeometry(1.2, 1);
+      const innerCubeMat = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        roughness: 0.2,
+        metalness: 0.8,
+        emissive: 0x221800
+      });
+      const innerCube = new THREE.Mesh(innerCubeGeo, innerCubeMat);
+      mainObject.add(innerCube);
+
+      // Floating Ring / Orbit 1
+      const ringGeo1 = new THREE.TorusGeometry(2.1, 0.04, 8, 64);
+      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.6 });
+      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
+      ring1.rotation.x = Math.PI / 3;
+      mainObject.add(ring1);
+
+      // Floating Ring / Orbit 2
+      const ringGeo2 = new THREE.TorusGeometry(2.3, 0.03, 8, 64);
+      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.5 });
+      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
+      ring2.rotation.y = Math.PI / 4;
+      mainObject.add(ring2);
+
+      // Mini satellite nodes
+      for (let i = 0; i < 6; i++) {
+        const satGeo = new THREE.SphereGeometry(0.12, 8, 8);
+        const satMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+        const sat = new THREE.Mesh(satGeo, satMat);
+        const angle = (i / 6) * Math.PI * 2;
+        sat.position.set(Math.cos(angle) * 1.9, Math.sin(angle) * 1.9, (Math.random() - 0.5) * 0.5);
+        mainObject.add(sat);
+      }
+
+      scene.add(mainObject);
+
+      // Adjust mainObject position for desktop vs mobile
+      positionMainObject();
+
+      // Events
+      window.addEventListener('resize', onWindowResize);
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('touchmove', onTouchMove);
+    }
+
+    function positionMainObject() {
+      if (window.innerWidth < 968) {
+        mainObject.position.set(0, -1.2, 0); // Position under title on mobile
+        mainObject.scale.set(0.8, 0.8, 0.8);
+      } else {
+        mainObject.position.set(2.8, 0, 0); // Position on the right side on desktop
+        mainObject.scale.set(1.15, 1.15, 1.15);
+      }
+    }
+
+    function onMouseMove(event) {
+      mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+      mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      targetRotationY = mouseX * 0.7;
+      targetRotationX = mouseY * 0.5;
+    }
+
+    function onTouchMove(event) {
+      if (event.touches.length > 0) {
+        mouseX = (event.touches[0].clientX / window.innerWidth) * 2 - 1;
+        mouseY = -(event.touches[0].clientY / window.innerHeight) * 2 + 1;
+        targetRotationY = mouseX * 0.7;
+        targetRotationX = mouseY * 0.5;
+      }
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      positionMainObject();
+    }
+
+    // Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Slow idle rotation + mouse influence
+      mainObject.rotation.y += 0.005 + (targetRotationY - mainObject.rotation.y) * 0.05;
+      mainObject.rotation.x += 0.003 + (targetRotationX - mainObject.rotation.x) * 0.05;
+
+      // Slow background particle rotation
+      particles.rotation.y += 0.0003;
+      particles.rotation.x += 0.0001;
+
+      renderer.render(scene, camera);
+    }
+
+    init3D();
+    animate();
+  </script>
+</body>
+</html>
